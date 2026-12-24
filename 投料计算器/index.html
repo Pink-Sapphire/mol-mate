@@ -1,0 +1,2109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="实时精确计算化学反应当量、摩尔数、折纯称量质量及液体/溶液体积，支持实验记录 Markdown 一键复制与完全离线使用。">
+  <meta name="theme-color" content="#2563eb">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="投料速算">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <title>有机合成投料摩尔比速算器</title>
+  <style>
+    :root {
+      --bg-a: #f8fafc;
+      --bg-b: #eff6ff;
+      --bg-c: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-body: #1e293b;
+      --text-muted: #64748b;
+      --text-light: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --primary-text: #1d4ed8;
+      --indigo-soft: #eef2ff;
+      --indigo-text: #4338ca;
+      --emerald-soft: #ecfdf5;
+      --emerald-border: #a7f3d0;
+      --emerald-text: #047857;
+      --emerald-dot: #10b981;
+      --amber-soft: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #b45309;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 25px -10px rgba(15, 23, 42, 0.16);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-body);
+      background: linear-gradient(135deg, var(--bg-a) 0%, var(--bg-b) 52%, var(--bg-c) 100%);
+      -webkit-font-smoothing: antialiased;
+      padding: calc(16px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Hide number input spinners */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .header {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #3b82f6, #1e40af);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.25;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .status-pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-light);
+    }
+
+    .status-pill.is-ready {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald-text);
+    }
+    .status-pill.is-ready .dot {
+      background: var(--emerald-dot);
+    }
+
+    .status-pill.is-offline {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: var(--amber-text);
+    }
+    .status-pill.is-offline .dot {
+      background: #f59e0b;
+    }
+
+    .status-pill.is-online-only {
+      background: var(--surface-muted);
+      border-color: var(--border);
+      color: var(--text-muted);
+    }
+
+    /* Update Banner */
+    .update-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      font-size: 13px;
+      color: var(--primary-text);
+    }
+    .update-banner.show {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .step-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .step-badge.blue {
+      background: #dbeafe;
+      color: var(--primary-text);
+    }
+    .step-badge.indigo {
+      background: var(--indigo-soft);
+      color: var(--indigo-text);
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .mmol-summary {
+      display: inline-flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      border-radius: var(--radius-md);
+      padding: 7px 14px;
+      font-size: 12px;
+      color: var(--primary-text);
+    }
+
+    .mmol-summary strong {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    /* Mode segmented control */
+    .mode-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+      white-space: nowrap;
+    }
+
+    .segmented button:hover {
+      color: var(--text);
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--primary-text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .base-derived {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .base-derived span {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+    }
+    .base-derived strong {
+      color: var(--text);
+      font-family: var(--font-mono);
+    }
+
+    /* Form Grid */
+    .base-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .col-span-4 { grid-column: span 4; }
+    .col-span-3 { grid-column: span 3; }
+    .col-span-2 { grid-column: span 2; }
+    .col-span-12 { grid-column: span 12; }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+
+    .input, .select {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      border-radius: 10px;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .input.mono {
+      font-family: var(--font-mono);
+    }
+
+    .input::placeholder {
+      color: var(--text-light);
+    }
+
+    .input:focus, .select:focus {
+      background: var(--surface);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .input:disabled {
+      background: #f1f5f9;
+      color: var(--text-light);
+      cursor: not-allowed;
+      border-color: var(--border);
+    }
+
+    .input.is-invalid, .input-group.is-invalid {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+    .input.is-invalid:focus, .input-group.is-invalid:focus-within {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+    }
+
+    .input-group {
+      display: flex;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-soft);
+      overflow: hidden;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+
+    .input-group:focus-within {
+      background: var(--surface);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .input-group .input {
+      border: 0;
+      background: transparent;
+      border-radius: 0;
+      box-shadow: none;
+      flex: 1;
+    }
+
+    .unit-switch {
+      display: flex;
+      align-items: center;
+      padding: 3px;
+      background: var(--surface-muted);
+      border-left: 1px solid var(--border);
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .unit-switch button {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+
+    .unit-switch button.active {
+      background: var(--surface);
+      color: var(--primary-text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .error-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: var(--danger);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .error-banner.show {
+      display: block;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 14px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-dark {
+      background: #0f172a;
+      color: #fff;
+    }
+    .btn-dark:hover {
+      background: #1e293b;
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      border-color: var(--border);
+      color: #334155;
+    }
+    .btn-outline:hover {
+      background: var(--surface-soft);
+      border-color: var(--border-strong);
+    }
+
+    .btn-sm {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--text-light);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .icon-btn:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    /* Reagents Table (Desktop) */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table.reagents-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .reagents-table thead th {
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 10px 7px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: bottom;
+      line-height: 1.3;
+    }
+
+    .reagents-table thead th .sub {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 400;
+      color: var(--text-light);
+      margin-top: 2px;
+    }
+
+    .reagents-table thead th.calc-col {
+      background: var(--surface-soft);
+      text-align: right;
+    }
+
+    .reagents-table thead th.col-name { width: 17%; }
+    .reagents-table thead th.col-type { width: 12%; }
+    .reagents-table thead th.col-equiv { width: 8%; }
+    .reagents-table thead th.col-mw { width: 9%; }
+    .reagents-table thead th.col-conc { width: 9%; }
+    .reagents-table thead th.col-density { width: 9%; }
+    .reagents-table thead th.col-mmol { width: 9%; }
+    .reagents-table thead th.col-mass { width: 11%; }
+    .reagents-table thead th.col-vol { width: 11%; }
+    .reagents-table thead th.col-action { width: 5%; text-align: center; }
+
+    .reagents-table tbody tr {
+      border-bottom: 1px solid var(--surface-muted);
+      transition: background 0.12s;
+    }
+
+    .reagents-table tbody tr:hover {
+      background: #f8fbff;
+    }
+
+    .reagents-table tbody td {
+      padding: 9px 6px;
+      vertical-align: middle;
+    }
+
+    .reagents-table tbody td .input,
+    .reagents-table tbody td .select {
+      padding: 7px 8px;
+      font-size: 13px;
+      border-radius: 8px;
+      background: var(--surface);
+    }
+
+    .reagents-table tbody td.calc-cell {
+      background: rgba(248, 250, 252, 0.85);
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .cell-mmol { color: #334155; font-weight: 500; }
+    .cell-mass { color: var(--primary-text); font-weight: 600; }
+    .cell-vol { color: var(--emerald-text); font-weight: 600; }
+    .cell-note {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 400;
+      color: var(--danger);
+      white-space: normal;
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+    .cell-pending {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 400;
+      color: var(--text-light);
+      white-space: normal;
+      margin-top: 2px;
+      line-height: 1.25;
+    }
+    .cell-sub {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 400;
+      color: var(--text-light);
+      margin-top: 1px;
+    }
+
+    .td-action {
+      text-align: center;
+    }
+
+    .empty-state {
+      display: none;
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--text-light);
+      font-size: 13.5px;
+    }
+    .empty-state.show {
+      display: block;
+    }
+
+    .card-footer {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--surface-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hint-line {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      line-height: 1.45;
+      max-width: 580px;
+    }
+
+    .footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Footer */
+    .app-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 16px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(22px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+      max-width: calc(100vw - 32px);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+    .toast-inner {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+    }
+    .toast-inner svg {
+      flex-shrink: 0;
+    }
+    .toast.is-success .toast-icon { color: #34d399; }
+    .toast.is-error .toast-icon { color: #f87171; }
+    .toast.is-warn .toast-icon { color: #fbbf24; }
+
+    .hidden { display: none !important; }
+
+    /* Tablet layout for base card */
+    @media (max-width: 1024px) {
+      .col-span-4 { grid-column: span 6; }
+      .col-span-3 { grid-column: span 4; }
+      .col-span-2 { grid-column: span 4; }
+    }
+
+    /* Mobile Card Layout (No horizontal table scrolling!) */
+    @media (max-width: 899px) {
+      .header { padding: 16px; }
+      .brand h1 { font-size: 18px; }
+      .card { padding: 16px; }
+
+      .base-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .col-span-4, .col-span-3, .col-span-2 { grid-column: span 1; }
+      .mobile-full { grid-column: span 2; }
+
+      .table-wrap { overflow: visible; }
+      table.reagents-table { display: block; }
+      .reagents-table thead { display: none; }
+      .reagents-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .reagents-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 10px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 12px;
+        background: var(--surface);
+        box-shadow: var(--shadow-sm);
+        position: relative;
+      }
+      .reagents-table tbody td {
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+      .reagents-table tbody td::before {
+        content: attr(data-label);
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text-muted);
+      }
+      .reagents-table tbody td.td-name {
+        grid-column: span 2;
+        padding-right: 36px;
+      }
+      .reagents-table tbody td.td-type {
+        grid-column: span 2;
+      }
+      .reagents-table tbody td.td-action {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+      }
+      .reagents-table tbody td.td-action::before {
+        display: none;
+      }
+      .reagents-table tbody td.calc-cell {
+        grid-column: span 2;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 7px 10px;
+        border-radius: 8px;
+        background: var(--surface-soft);
+        text-align: right;
+      }
+      .reagents-table tbody td.calc-cell::before {
+        font-family: var(--font-sans);
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .reagents-table tbody td.calc-cell:nth-of-type(7) {
+        margin-top: 2px;
+      }
+      .footer-actions {
+        width: 100%;
+      }
+      .footer-actions .btn {
+        flex: 1;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .base-grid { grid-template-columns: 1fr; }
+      .mobile-full { grid-column: span 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 顶部标题栏 -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.172a2 2 0 01-.586 1.414l-4.828 4.828A2 2 0 006 18h12a2 2 0 001.414-3.414l-4.828-4.828A2 2 0 0114 8.172V3m-6 11h8"/>
+          </svg>
+        </div>
+        <div>
+          <h1>有机合成投料摩尔比速算器</h1>
+          <p>精确计算当量、摩尔数、折纯称量质量及液体/溶液体积 · 自动本地保存，适合实验记录复制</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="install-btn" class="btn btn-primary btn-sm hidden">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+          </svg>
+          安装应用
+        </button>
+        <span id="pwa-status-pill" class="status-pill is-online-only">
+          <span class="dot"></span>
+          <span id="pwa-status-text">检测离线状态…</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- 新版本更新提示 -->
+    <div id="update-banner" class="update-banner" role="status">
+      <span>发现应用新版本，刷新即可启用最新计算逻辑与缓存。</span>
+      <button type="button" id="update-reload-btn" class="btn btn-primary btn-sm">立即更新</button>
+    </div>
+
+    <!-- 基准底物卡片 -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title-wrap">
+          <span class="step-badge blue">1</span>
+          <h2 class="card-title">基准底物 (Limiting Reagent · 1.00 equiv)</h2>
+        </div>
+        <div class="mmol-summary">
+          <span>底物摩尔数：</span>
+          <strong id="base-mmol-display">0.000</strong>
+          <span>mmol</span>
+        </div>
+      </div>
+
+      <div class="mode-row">
+        <div class="segmented" role="tablist" aria-label="底物输入方式">
+          <button type="button" data-base-mode="mass" id="base-mode-mass">按质量</button>
+          <button type="button" data-base-mode="volume" id="base-mode-volume">按体积（液体）</button>
+          <button type="button" data-base-mode="mmol" id="base-mode-mmol">按摩尔数</button>
+        </div>
+        <div id="base-derived" class="base-derived hidden"></div>
+      </div>
+
+      <div class="base-grid">
+        <div class="col-span-4 mobile-full">
+          <label for="base-name" class="field-label">底物名称</label>
+          <input id="base-name" class="input" type="text" placeholder="例如：4-溴苯硼酸频哪醇酯">
+        </div>
+
+        <div class="col-span-2">
+          <label for="base-mw" class="field-label">分子量 MW (g/mol)</label>
+          <input id="base-mw" class="input mono" type="number" step="any" min="0" placeholder="282.97">
+        </div>
+
+        <div class="col-span-2">
+          <label for="base-purity" class="field-label">纯度/含量 (w/w%)</label>
+          <input id="base-purity" class="input mono" type="number" step="any" min="0" max="100" placeholder="100">
+        </div>
+
+        <!-- 按质量输入 -->
+        <div class="col-span-4 mobile-full" id="base-mass-wrap">
+          <label for="base-mass" class="field-label">投入质量</label>
+          <div class="input-group" id="base-mass-group">
+            <input id="base-mass" class="input mono" type="number" step="any" min="0" placeholder="1.0">
+            <div class="unit-switch">
+              <button type="button" id="unit-g-btn">g</button>
+              <button type="button" id="unit-mg-btn">mg</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 按体积输入 -->
+        <div class="col-span-2 hidden" id="base-volume-wrap">
+          <label for="base-volume" class="field-label">投入体积</label>
+          <div class="input-group" id="base-volume-group">
+            <input id="base-volume" class="input mono" type="number" step="any" min="0" placeholder="1.0">
+            <div class="unit-switch">
+              <button type="button" id="unit-ml-btn">mL</button>
+              <button type="button" id="unit-ul-btn">μL</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-span-2 hidden" id="base-density-wrap">
+          <label for="base-density" class="field-label">原样液体密度 (g/mL)</label>
+          <input id="base-density" class="input mono" type="number" step="any" min="0" placeholder="必填">
+        </div>
+
+        <!-- 按摩尔数输入 -->
+        <div class="col-span-4 mobile-full hidden" id="base-mmol-wrap">
+          <label for="base-mmol-input" class="field-label">目标纯品物质的量 (mmol，已扣纯度)</label>
+          <input id="base-mmol-input" class="input mono" type="number" step="any" min="0" placeholder="如 3.5（非粗品总摩尔）">
+        </div>
+      </div>
+
+      <div id="base-error" class="error-banner" role="alert"></div>
+    </section>
+
+    <!-- 反应试剂 / 催化剂清单卡片 -->
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title-wrap">
+          <span class="step-badge indigo">2</span>
+          <h2 class="card-title">反应试剂 / 催化剂清单</h2>
+        </div>
+        <button type="button" id="add-reagent-btn" class="btn btn-dark">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          添加试剂行
+        </button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="reagents-table">
+          <thead>
+            <tr>
+              <th class="col-name">试剂名称</th>
+              <th class="col-type">试剂形态</th>
+              <th class="col-equiv">当量<span class="sub">(equiv)</span></th>
+              <th class="col-mw">分子量<span class="sub">(g/mol)</span></th>
+              <th class="col-conc">纯度 / 浓度<span class="sub">(w/w%, wt%, M)</span></th>
+              <th class="col-density">密度<span class="sub">(g/mL, 原样/溶液)</span></th>
+              <th class="col-mmol calc-col">所需摩尔<span class="sub">(mmol)</span></th>
+              <th class="col-mass calc-col">应称原样质量<span class="sub">(含杂质/溶剂)</span></th>
+              <th class="col-vol calc-col">所需体积<span class="sub">(液体/溶液)</span></th>
+              <th class="col-action">操作</th>
+            </tr>
+          </thead>
+          <tbody id="reagents-tbody"></tbody>
+        </table>
+      </div>
+
+      <div id="empty-state" class="empty-state">
+        清单为空，点击右上角「添加试剂行」或下方「重置示例」快速开始。
+      </div>
+
+      <div class="card-footer">
+        <div class="hint-line">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" style="flex-shrink:0;margin-top:1px;color:#94a3b8;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 20a8 8 0 100-16 8 8 0 000 16z"/>
+          </svg>
+          <span>纯度按 <strong>w/w%</strong> 计（固体/纯液体留空默认 100%，超出 (0, 100]% 报错）；<strong>溶液 (wt%)</strong> 的浓度与溶液密度必填；<strong>溶液 (M)</strong> 填浓度即可直算体积；按体积计量的密度均指<strong>原样液体（含溶剂/杂质）</strong>。</span>
+        </div>
+        <div class="footer-actions">
+          <button type="button" id="reset-btn" class="btn btn-outline">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            重置示例
+          </button>
+          <button type="button" id="copy-md-btn" class="btn btn-primary">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+            </svg>
+            复制投料表 (Markdown)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 底部提示栏 -->
+    <footer class="app-footer">
+      <span id="footer-storage-note">数据已自动保存至本机浏览器，刷新不丢失。</span>
+      <span id="ios-install-hint" class="hidden">iOS 安装：点击浏览器底部分享按钮 →「添加到主屏幕」。</span>
+    </footer>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast is-success" role="status" aria-live="polite">
+    <div class="toast-inner">
+      <svg id="toast-icon" class="toast-icon" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+      </svg>
+      <span id="toast-text">已完成</span>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'stoich-calc-state-v2';
+
+    const DEFAULT_BASE = {
+      mode: 'mass', // 'mass' | 'volume' | 'mmol'
+      name: '4-溴苯硼酸频哪醇酯',
+      mw: '282.97',
+      purity: '100',
+      mass: '1.0',
+      massUnit: 'g', // 'g' | 'mg'
+      volume: '',
+      volumeUnit: 'mL', // 'mL' | 'uL'
+      density: '',
+      mmol: ''
+    };
+
+    const DEFAULT_REAGENTS = [
+      { id: 'r1', name: '联硼酸频哪醇酯', type: 'solid', equiv: '1.2', mw: '253.94', conc: '99', density: '' },
+      { id: 'r2', name: 'Pd(dppf)Cl2 (无水)', type: 'solid', equiv: '0.05', mw: '731.70', conc: '100', density: '' },
+      { id: 'r3', name: 'KOAc', type: 'solid', equiv: '3.0', mw: '98.14', conc: '99', density: '' },
+      { id: 'r4', name: 'n-BuLi (示例溶液)', type: 'molar', equiv: '0', mw: '64.06', conc: '2.5', density: '' }
+    ];
+
+    const REAGENT_TYPES = {
+      solid: { label: '固体', concPlaceholder: '纯度 %', densityPlaceholder: '无需', densityLabel: '密度' },
+      liquid: { label: '纯液体', concPlaceholder: '纯度 %', densityPlaceholder: '液体密度', densityLabel: '液体密度' },
+      wt: { label: '溶液 (wt%)', concPlaceholder: 'wt%', densityPlaceholder: '溶液密度', densityLabel: '溶液密度' },
+      molar: { label: '溶液 (M)', concPlaceholder: 'mol/L', densityPlaceholder: '无需', densityLabel: '密度' }
+    };
+
+    let idCounter = 10;
+
+    function cloneDefaultState() {
+      return {
+        base: { ...DEFAULT_BASE },
+        reagents: DEFAULT_REAGENTS.map((r) => ({ ...r }))
+      };
+    }
+
+    function nextId() {
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+        return 'r-' + crypto.randomUUID().slice(0, 8);
+      }
+      idCounter += 1;
+      return 'r-' + Date.now() + '-' + idCounter;
+    }
+
+    function normalizeReagent(item) {
+      const validType = Object.prototype.hasOwnProperty.call(REAGENT_TYPES, item && item.type) ? item.type : 'solid';
+      return {
+        id: item && item.id ? String(item.id) : nextId(),
+        name: item && item.name != null ? String(item.name) : '',
+        type: validType,
+        equiv: item && item.equiv != null ? String(item.equiv) : '',
+        mw: item && item.mw != null ? String(item.mw) : '',
+        conc: item && item.conc != null ? String(item.conc) : (item && item.purity != null ? String(item.purity) : ''),
+        density: item && item.density != null ? String(item.density) : ''
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || !parsed.base || !Array.isArray(parsed.reagents)) {
+          return cloneDefaultState();
+        }
+        const b = parsed.base;
+        const mode = (b.mode === 'mass' || b.mode === 'volume' || b.mode === 'mmol') ? b.mode : 'mass';
+        return {
+          base: {
+            mode,
+            name: b.name != null ? String(b.name) : '',
+            mw: b.mw != null ? String(b.mw) : '',
+            purity: b.purity != null ? String(b.purity) : '',
+            mass: b.mass != null ? String(b.mass) : '',
+            massUnit: b.massUnit === 'mg' ? 'mg' : 'g',
+            volume: b.volume != null ? String(b.volume) : '',
+            volumeUnit: b.volumeUnit === 'uL' ? 'uL' : 'mL',
+            density: b.density != null ? String(b.density) : '',
+            mmol: b.mmol != null ? String(b.mmol) : ''
+          },
+          reagents: parsed.reagents.map(normalizeReagent)
+        };
+      } catch {
+        return cloneDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // 忽略无痕模式/存储空间已满异常
+      }
+    }
+
+    let state = loadState();
+
+    // DOM 引用
+    const baseModeButtons = {
+      mass: document.getElementById('base-mode-mass'),
+      volume: document.getElementById('base-mode-volume'),
+      mmol: document.getElementById('base-mode-mmol')
+    };
+    const baseNameEl = document.getElementById('base-name');
+    const baseMwEl = document.getElementById('base-mw');
+    const basePurityEl = document.getElementById('base-purity');
+    const baseMassEl = document.getElementById('base-mass');
+    const baseMassGroup = document.getElementById('base-mass-group');
+    const baseVolumeEl = document.getElementById('base-volume');
+    const baseVolumeGroup = document.getElementById('base-volume-group');
+    const baseDensityEl = document.getElementById('base-density');
+    const baseMmolInputEl = document.getElementById('base-mmol-input');
+    const baseMassWrap = document.getElementById('base-mass-wrap');
+    const baseVolumeWrap = document.getElementById('base-volume-wrap');
+    const baseDensityWrap = document.getElementById('base-density-wrap');
+    const baseMmolWrap = document.getElementById('base-mmol-wrap');
+    const unitGBtn = document.getElementById('unit-g-btn');
+    const unitMgBtn = document.getElementById('unit-mg-btn');
+    const unitMlBtn = document.getElementById('unit-ml-btn');
+    const unitUlBtn = document.getElementById('unit-ul-btn');
+    const baseMmolDisplay = document.getElementById('base-mmol-display');
+    const baseDerivedEl = document.getElementById('base-derived');
+    const baseErrorEl = document.getElementById('base-error');
+    const tbody = document.getElementById('reagents-tbody');
+    const emptyState = document.getElementById('empty-state');
+    const addReagentBtn = document.getElementById('add-reagent-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const copyMdBtn = document.getElementById('copy-md-btn');
+    const toast = document.getElementById('toast');
+    const toastText = document.getElementById('toast-text');
+    const toastIcon = document.getElementById('toast-icon');
+    const pwaStatusPill = document.getElementById('pwa-status-pill');
+    const pwaStatusText = document.getElementById('pwa-status-text');
+    const installBtn = document.getElementById('install-btn');
+    const iosInstallHint = document.getElementById('ios-install-hint');
+    const updateBanner = document.getElementById('update-banner');
+    const updateReloadBtn = document.getElementById('update-reload-btn');
+
+    let toastTimer = null;
+
+    function showToast(message, type = 'success') {
+      toastText.textContent = message;
+      toast.classList.remove('is-success', 'is-error', 'is-warn');
+      if (type === 'error') {
+        toast.classList.add('is-error');
+        toastIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>';
+      } else if (type === 'warn') {
+        toast.classList.add('is-warn');
+        toastIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86l-7.5 13A1 1 0 003.65 18h16.7a1 1 0 00.86-1.5l-7.5-13a1 1 0 00-1.72 0z"/>';
+      } else {
+        toast.classList.add('is-success');
+        toastIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>';
+      }
+      toast.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2600);
+    }
+
+    // 严格数值解析工具：空字符串返回 { empty: true }
+    function parseStrictNumber(raw) {
+      const s = String(raw ?? '').trim();
+      if (s === '') return { empty: true, valid: true, value: null };
+      const num = Number(s);
+      if (!Number.isFinite(num)) return { empty: false, valid: false, value: null };
+      return { empty: false, valid: true, value: num };
+    }
+
+    // 严格纯度解析：留空默认 100%，非空必须在 (0, 100]
+    function parsePurity(raw, label = '纯度') {
+      const p = parseStrictNumber(raw);
+      if (p.empty) return { valid: true, percent: 100, fraction: 1, error: '' };
+      if (!p.valid || p.value <= 0 || p.value > 100) {
+        return { valid: false, percent: null, fraction: null, error: `${label}必须在 (0, 100]% 之间` };
+      }
+      return { valid: true, percent: p.value, fraction: p.value / 100, error: '' };
+    }
+
+    function parsePositive(raw, label) {
+      const p = parseStrictNumber(raw);
+      if (p.empty) return { empty: true, valid: true, value: null, error: '' };
+      if (!p.valid || p.value <= 0) {
+        return { empty: false, valid: false, value: null, error: `${label}须大于 0` };
+      }
+      return { empty: false, valid: true, value: p.value, error: '' };
+    }
+
+    function parseNonNegative(raw, label) {
+      const p = parseStrictNumber(raw);
+      if (p.empty) return { empty: true, valid: true, value: null, error: '' };
+      if (!p.valid || p.value < 0) {
+        return { empty: false, valid: false, value: null, error: `${label}不能为负数` };
+      }
+      return { empty: false, valid: true, value: p.value, error: '' };
+    }
+
+    // 安全切换数值数量级（避免 NaN 和过早截断）
+    function scaleNumberString(raw, factor) {
+      const p = parseStrictNumber(raw);
+      if (p.empty || !p.valid) return String(raw ?? '');
+      const scaled = p.value * factor;
+      if (!Number.isFinite(scaled)) return String(raw ?? '');
+      return String(Number(scaled.toPrecision(12)));
+    }
+
+    // 自适应高精度格式化
+    function formatMmol(mmol) {
+      if (!Number.isFinite(mmol) || mmol < 0) return '—';
+      if (mmol === 0) return '0';
+      if (mmol >= 1000) return mmol.toFixed(1);
+      if (mmol >= 100) return mmol.toFixed(2);
+      if (mmol >= 0.1) return mmol.toFixed(3);
+      if (mmol >= 0.01) return mmol.toFixed(4);
+      if (mmol >= 0.0001) return Number(mmol.toPrecision(4)).toString();
+      return mmol.toExponential(2);
+    }
+
+    function formatMass(grams) {
+      if (!Number.isFinite(grams) || grams < 0) return '—';
+      if (grams === 0) return '0 mg';
+      if (grams >= 1000) return `${(grams / 1000).toFixed(3)} kg`;
+      if (grams >= 1) return `${grams.toFixed(3)} g`;
+      const mg = grams * 1000;
+      if (mg >= 100) return `${mg.toFixed(1)} mg`;
+      if (mg >= 10) return `${mg.toFixed(2)} mg`;
+      if (mg >= 0.01) return `${mg.toFixed(3)} mg`;
+      if (mg >= 0.0001) return `${Number(mg.toPrecision(3))} mg`;
+      return `${mg.toExponential(2)} mg`;
+    }
+
+    function formatVolume(mL) {
+      if (!Number.isFinite(mL) || mL < 0) return '—';
+      if (mL === 0) return '0 μL';
+      if (mL >= 1000) return `${(mL / 1000).toFixed(3)} L`;
+      if (mL >= 1) return `${mL.toFixed(3)} mL`;
+      const uL = mL * 1000;
+      if (uL >= 100) return `${uL.toFixed(1)} μL`;
+      if (uL >= 10) return `${uL.toFixed(2)} μL`;
+      if (uL >= 0.01) return `${uL.toFixed(3)} μL`;
+      if (uL >= 0.0001) return `${Number(uL.toPrecision(3))} μL`;
+      return `${uL.toExponential(2)} μL`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function escapeMdCell(str) {
+      return String(str ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').trim();
+    }
+
+    // 基准底物计算与校验
+    function calcBase() {
+      const b = state.base;
+      const errors = [];
+      const warnings = [];
+      const missing = [];
+      const invalidFields = {
+        mw: false,
+        purity: false,
+        mass: false,
+        volume: false,
+        density: false,
+        mmol: false
+      };
+
+      const purity = parsePurity(b.purity, '底物纯度');
+      if (!purity.valid) {
+        errors.push(purity.error);
+        invalidFields.purity = true;
+      }
+
+      const mw = parsePositive(b.mw, '底物分子量');
+      if (!mw.valid) {
+        errors.push(mw.error);
+        invalidFields.mw = true;
+      }
+
+      let mmol = 0;
+      let hasValidScale = false;
+      let derivedMassGrams = null;
+      let derivedVolMl = null;
+
+      if (b.mode === 'mass') {
+        const mass = parseNonNegative(b.mass, '投入质量');
+        if (!mass.valid) {
+          errors.push(mass.error);
+          invalidFields.mass = true;
+        } else if (mass.empty) {
+          missing.push('投入质量');
+        }
+        if (mw.valid && mw.empty) {
+          missing.push('底物分子量');
+        }
+        if (mass.valid && !mass.empty && mw.valid && !mw.empty && purity.valid) {
+          const massGrams = b.massUnit === 'g' ? mass.value : mass.value / 1000;
+          mmol = (massGrams * 1000 * purity.fraction) / mw.value;
+          derivedMassGrams = massGrams;
+          hasValidScale = true;
+        }
+      } else if (b.mode === 'volume') {
+        const vol = parseNonNegative(b.volume, '投入体积');
+        const density = parsePositive(b.density, '原样液体密度');
+        if (!vol.valid) {
+          errors.push(vol.error);
+          invalidFields.volume = true;
+        } else if (vol.empty) {
+          missing.push('投入体积');
+        }
+        if (!density.valid) {
+          errors.push(density.error);
+          invalidFields.density = true;
+        } else if (density.empty) {
+          missing.push('原样液体密度');
+        }
+        if (mw.valid && mw.empty) {
+          missing.push('底物分子量');
+        }
+        if (vol.valid && !vol.empty && density.valid && !density.empty && mw.valid && !mw.empty && purity.valid) {
+          const volMl = b.volumeUnit === 'mL' ? vol.value : vol.value / 1000;
+          const massGrams = volMl * density.value;
+          mmol = (massGrams * 1000 * purity.fraction) / mw.value;
+          derivedMassGrams = massGrams;
+          derivedVolMl = volMl;
+          hasValidScale = true;
+        }
+      } else {
+        const mmolParsed = parseNonNegative(b.mmol, '目标纯品物质的量');
+        const density = parsePositive(b.density, '原样液体密度');
+        if (!mmolParsed.valid) {
+          errors.push(mmolParsed.error);
+          invalidFields.mmol = true;
+        } else if (mmolParsed.empty) {
+          missing.push('目标纯品物质的量 (mmol)');
+        }
+        // mmol 模式下密度仅用于反推体积，非法时不阻断试剂投料计算
+        if (!density.valid) {
+          warnings.push('原样液体密度须大于 0（仅影响底物体积反推）');
+          invalidFields.density = true;
+        }
+        if (mmolParsed.valid && !mmolParsed.empty) {
+          mmol = mmolParsed.value;
+          hasValidScale = true;
+          if (mw.valid && !mw.empty && purity.valid) {
+            derivedMassGrams = (mmol / 1000) * mw.value / purity.fraction;
+            if (density.valid && !density.empty) {
+              derivedVolMl = derivedMassGrams / density.value;
+            }
+          }
+        }
+      }
+
+      return {
+        mmol: hasValidScale ? mmol : 0,
+        hasValidScale,
+        derivedMassGrams,
+        derivedVolMl,
+        purityPercent: purity.valid ? purity.percent : null,
+        errors,
+        warnings,
+        missing,
+        invalidFields
+      };
+    }
+
+    // 单行试剂计算与校验
+    function calcRowMetrics(reagent, baseMmol, baseValid) {
+      const type = Object.prototype.hasOwnProperty.call(REAGENT_TYPES, reagent.type) ? reagent.type : 'solid';
+      const invalidFields = { equiv: false, mw: false, conc: false, density: false };
+      const errors = [];
+      const missing = [];
+      let equivError = '';
+      let equivPending = '';
+      let mwError = '';
+      let mwPending = '';
+      let concError = '';
+      let concPending = '';
+      let densityError = '';
+      let volPending = '';
+
+      const equiv = parseNonNegative(reagent.equiv, '当量');
+      if (!equiv.valid) {
+        invalidFields.equiv = true;
+        equivError = '当量无效';
+        errors.push('当量无效');
+      } else if (equiv.empty) {
+        equivPending = '待填当量';
+        missing.push('当量');
+      }
+
+      const mw = parsePositive(reagent.mw, '分子量');
+      if (!mw.valid) {
+        invalidFields.mw = true;
+        mwError = 'MW 须 > 0';
+        errors.push('MW 须 > 0');
+      } else if (mw.empty && type !== 'molar') {
+        mwPending = '待填 MW';
+        missing.push('分子量');
+      }
+
+      const density = parsePositive(reagent.density, type === 'wt' ? '溶液密度' : '原样液体密度');
+      if (type === 'liquid' || type === 'wt') {
+        if (!density.valid) {
+          invalidFields.density = true;
+          densityError = '密度须 > 0';
+          errors.push('密度须 > 0');
+        } else if (density.empty) {
+          volPending = type === 'wt' ? '待填溶液密度' : '待填原样密度';
+          missing.push(type === 'wt' ? '溶液密度' : '原样液体密度');
+        }
+      }
+
+      let mmol = null;
+      let grams = null;
+      let mL = null;
+      let massSub = '';
+
+      if (baseValid && baseMmol >= 0 && equiv.valid && !equiv.empty) {
+        mmol = baseMmol * equiv.value;
+      }
+
+      if (type === 'molar') {
+        const molarity = parsePositive(reagent.conc, '摩尔浓度');
+        if (!molarity.valid) {
+          invalidFields.conc = true;
+          concError = '浓度须 > 0';
+          errors.push('摩尔浓度须 > 0');
+        } else if (molarity.empty) {
+          concPending = '待填 M';
+          missing.push('摩尔浓度 (M)');
+        } else if (mmol !== null) {
+          mL = mmol / molarity.value; // mmol / (mol/L) = mL
+        }
+        // 可选展示溶质纯品理论质量参考
+        if (mmol !== null && mw.valid && !mw.empty) {
+          grams = (mmol / 1000) * mw.value;
+          massSub = '纯溶质';
+        }
+      } else if (type === 'wt') {
+        // wt% 溶液浓度必填，绝不静默默认 100 wt%
+        const wtRaw = parseStrictNumber(reagent.conc);
+        if (wtRaw.empty) {
+          concPending = '待填 wt%';
+          missing.push('质量分数 (wt%)');
+        } else if (!wtRaw.valid || wtRaw.value <= 0 || wtRaw.value > 100) {
+          invalidFields.conc = true;
+          concError = 'wt% 须在 (0,100]';
+          errors.push('wt% 须在 (0, 100]');
+        } else {
+          const wtFraction = wtRaw.value / 100;
+          if (mmol !== null && mw.valid && !mw.empty) {
+            grams = (mmol / 1000) * mw.value / wtFraction;
+            massSub = '溶液质量';
+            if (density.valid && !density.empty) {
+              mL = grams / density.value;
+            }
+          }
+        }
+      } else {
+        // 固体 / 纯液体：纯度留空默认 100% (w/w%)
+        const purity = parsePurity(reagent.conc, '纯度');
+        if (!purity.valid) {
+          invalidFields.conc = true;
+          concError = '纯度须在 (0,100]';
+          errors.push('纯度须在 (0, 100]');
+        } else if (mmol !== null && mw.valid && !mw.empty) {
+          grams = (mmol / 1000) * mw.value / purity.fraction;
+          if (type === 'liquid' && density.valid && !density.empty) {
+            mL = grams / density.value;
+          }
+        }
+      }
+
+      const massError = mwError || (type !== 'molar' ? concError : '');
+      const massPending = (!massError && type !== 'molar') ? (mwPending || concPending) : '';
+      const volError = type === 'molar' ? concError : (densityError || mwError || concError);
+      const volPendingFinal = !volError
+        ? (type === 'molar' ? concPending : (concPending || mwPending || volPending))
+        : '';
+
+      return {
+        mmol,
+        grams,
+        mL,
+        mmolText: mmol !== null ? formatMmol(mmol) : '—',
+        massText: grams !== null ? formatMass(grams) : '—',
+        massSub,
+        massNote: massError,
+        massPending,
+        volumeText: mL !== null ? formatVolume(mL) : '—',
+        volNote: volError,
+        volPending: volPendingFinal,
+        equivError,
+        equivPending,
+        errors,
+        missing,
+        invalidFields
+      };
+    }
+
+    function updateBaseModeUI() {
+      const m = state.base.mode;
+      Object.keys(baseModeButtons).forEach((key) => {
+        baseModeButtons[key].classList.toggle('active', key === m);
+      });
+
+      baseMassWrap.classList.toggle('hidden', m !== 'mass');
+      baseVolumeWrap.classList.toggle('hidden', m !== 'volume');
+      baseDensityWrap.classList.toggle('hidden', m === 'mass');
+      baseMmolWrap.classList.toggle('hidden', m !== 'mmol');
+
+      const densityLabel = baseDensityWrap.querySelector('label');
+      if (densityLabel) {
+        densityLabel.textContent = m === 'volume' ? '原样液体密度 (g/mL)' : '原样液体密度 (g/mL, 选填)';
+      }
+      baseDensityEl.placeholder = m === 'volume' ? '必填' : '液体反推体积选填';
+      baseMwEl.placeholder = m === 'mmol' ? '选填 (反推称量)' : '282.97';
+
+      unitGBtn.classList.toggle('active', state.base.massUnit === 'g');
+      unitMgBtn.classList.toggle('active', state.base.massUnit === 'mg');
+      unitMlBtn.classList.toggle('active', state.base.volumeUnit === 'mL');
+      unitUlBtn.classList.toggle('active', state.base.volumeUnit === 'uL');
+    }
+
+    function syncBaseInputs() {
+      baseNameEl.value = state.base.name;
+      baseMwEl.value = state.base.mw;
+      basePurityEl.value = state.base.purity;
+      baseMassEl.value = state.base.mass;
+      baseVolumeEl.value = state.base.volume;
+      baseDensityEl.value = state.base.density;
+      baseMmolInputEl.value = state.base.mmol;
+      updateBaseModeUI();
+    }
+
+    function applyRowTypeState(row, type) {
+      const cfg = REAGENT_TYPES[type] || REAGENT_TYPES.solid;
+      const concInput = row.querySelector('input[data-field="conc"]');
+      const densityInput = row.querySelector('input[data-field="density"]');
+      if (concInput) {
+        concInput.placeholder = cfg.concPlaceholder;
+        if (type === 'molar') {
+          concInput.removeAttribute('max');
+        } else {
+          concInput.setAttribute('max', '100');
+        }
+      }
+      if (densityInput) {
+        const disabled = (type === 'solid' || type === 'molar');
+        densityInput.disabled = disabled;
+        densityInput.placeholder = cfg.densityPlaceholder;
+      }
+    }
+
+    function refreshCalculations() {
+      const baseRes = calcBase();
+      baseMmolDisplay.textContent = baseRes.hasValidScale ? formatMmol(baseRes.mmol) : '0.000';
+
+      // 错误高亮与提示
+      baseMwEl.classList.toggle('is-invalid', baseRes.invalidFields.mw);
+      basePurityEl.classList.toggle('is-invalid', baseRes.invalidFields.purity);
+      baseMassGroup.classList.toggle('is-invalid', baseRes.invalidFields.mass);
+      baseVolumeGroup.classList.toggle('is-invalid', baseRes.invalidFields.volume);
+      baseDensityEl.classList.toggle('is-invalid', baseRes.invalidFields.density);
+      baseMmolInputEl.classList.toggle('is-invalid', baseRes.invalidFields.mmol);
+
+      const messages = [];
+      if (baseRes.errors.length > 0) {
+        messages.push('基准底物输入有误：' + baseRes.errors.join('；'));
+      }
+      if (baseRes.warnings.length > 0) {
+        messages.push('提示：' + baseRes.warnings.join('；'));
+      }
+      if (messages.length > 0) {
+        baseErrorEl.textContent = messages.join(' ｜ ');
+        baseErrorEl.classList.add('show');
+      } else {
+        baseErrorEl.textContent = '';
+        baseErrorEl.classList.remove('show');
+      }
+
+      // 展示反推信息
+      const derivedParts = [];
+      if (state.base.mode === 'volume' && baseRes.derivedMassGrams !== null) {
+        derivedParts.push(`<span>折算质量：<strong>${formatMass(baseRes.derivedMassGrams)}</strong></span>`);
+      }
+      if (state.base.mode === 'mmol' && baseRes.derivedMassGrams !== null) {
+        derivedParts.push(`<span>理论称量：<strong>${formatMass(baseRes.derivedMassGrams)}</strong></span>`);
+      }
+      if (state.base.mode === 'mmol' && baseRes.derivedVolMl !== null) {
+        derivedParts.push(`<span>理论体积：<strong>${formatVolume(baseRes.derivedVolMl)}</strong></span>`);
+      }
+      if (derivedParts.length > 0) {
+        baseDerivedEl.innerHTML = derivedParts.join('');
+        baseDerivedEl.classList.remove('hidden');
+      } else {
+        baseDerivedEl.innerHTML = '';
+        baseDerivedEl.classList.add('hidden');
+      }
+
+      // 更新每一行结果
+      state.reagents.forEach((reagent) => {
+        const row = tbody.querySelector(`tr[data-id="${reagent.id}"]`);
+        if (!row) return;
+        const m = calcRowMetrics(reagent, baseRes.mmol, baseRes.hasValidScale);
+
+        row.querySelector('input[data-field="equiv"]').classList.toggle('is-invalid', m.invalidFields.equiv);
+        row.querySelector('input[data-field="mw"]').classList.toggle('is-invalid', m.invalidFields.mw);
+        row.querySelector('input[data-field="conc"]').classList.toggle('is-invalid', m.invalidFields.conc);
+        row.querySelector('input[data-field="density"]').classList.toggle('is-invalid', m.invalidFields.density);
+
+        const mmolCell = row.querySelector('.cell-mmol');
+        mmolCell.innerHTML = `<span>${m.mmolText}${m.equivError ? `<span class="cell-note">${escapeHtml(m.equivError)}</span>` : (m.equivPending ? `<span class="cell-pending">${escapeHtml(m.equivPending)}</span>` : '')}</span>`;
+
+        const massCell = row.querySelector('.cell-mass');
+        massCell.innerHTML = `<span>${m.massText}${m.massSub && m.grams !== null ? `<span class="cell-sub">${escapeHtml(m.massSub)}</span>` : ''}${m.massNote ? `<span class="cell-note">${escapeHtml(m.massNote)}</span>` : (m.massPending ? `<span class="cell-pending">${escapeHtml(m.massPending)}</span>` : '')}</span>`;
+
+        const volCell = row.querySelector('.cell-vol');
+        volCell.innerHTML = `<span>${m.volumeText}${m.volNote ? `<span class="cell-note">${escapeHtml(m.volNote)}</span>` : (m.volPending ? `<span class="cell-pending">${escapeHtml(m.volPending)}</span>` : '')}</span>`;
+      });
+    }
+
+    function renderTable() {
+      tbody.innerHTML = '';
+      if (state.reagents.length === 0) {
+        emptyState.classList.add('show');
+        refreshCalculations();
+        return;
+      }
+      emptyState.classList.remove('show');
+
+      state.reagents.forEach((reagent) => {
+        const tr = document.createElement('tr');
+        tr.dataset.id = reagent.id;
+        tr.innerHTML = `
+          <td class="td-name" data-label="试剂名称">
+            <input type="text" class="input" data-field="name" value="${escapeHtml(reagent.name)}" placeholder="试剂名称">
+          </td>
+          <td class="td-type" data-label="试剂形态">
+            <select class="select" data-field="type" aria-label="试剂形态">
+              <option value="solid" ${reagent.type === 'solid' ? 'selected' : ''}>固体</option>
+              <option value="liquid" ${reagent.type === 'liquid' ? 'selected' : ''}>纯液体</option>
+              <option value="wt" ${reagent.type === 'wt' ? 'selected' : ''}>溶液 (wt%)</option>
+              <option value="molar" ${reagent.type === 'molar' ? 'selected' : ''}>溶液 (M)</option>
+            </select>
+          </td>
+          <td data-label="当量 (equiv)">
+            <input type="number" step="any" min="0" class="input mono" data-field="equiv" value="${escapeHtml(reagent.equiv)}" placeholder="1.0">
+          </td>
+          <td data-label="分子量 (g/mol)">
+            <input type="number" step="any" min="0" class="input mono" data-field="mw" value="${escapeHtml(reagent.mw)}" placeholder="MW">
+          </td>
+          <td data-label="纯度 / 浓度 (w/w%, wt%, M)">
+            <input type="number" step="any" min="0" class="input mono" data-field="conc" value="${escapeHtml(reagent.conc)}" placeholder="100">
+          </td>
+          <td data-label="密度 (g/mL, 原样/溶液)">
+            <input type="number" step="any" min="0" class="input mono" data-field="density" value="${escapeHtml(reagent.density)}" placeholder="无需">
+          </td>
+          <td class="calc-cell cell-mmol" data-label="所需摩尔 (mmol)">—</td>
+          <td class="calc-cell cell-mass" data-label="应称原样质量">—</td>
+          <td class="calc-cell cell-vol" data-label="所需体积">—</td>
+          <td class="td-action" data-label="操作">
+            <button type="button" class="icon-btn" data-action="delete" title="删除此行" aria-label="删除此行">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+            </button>
+          </td>
+        `;
+        applyRowTypeState(tr, reagent.type);
+        tbody.appendChild(tr);
+      });
+
+      refreshCalculations();
+    }
+
+    // 生成 Markdown 投料表
+    function generateMarkdownTable() {
+      const baseRes = calcBase();
+      const b = state.base;
+      const baseName = escapeMdCell(b.name || '基准底物');
+      const baseMw = b.mw !== '' ? escapeMdCell(b.mw) : '—';
+      const basePurity = baseRes.purityPercent !== null ? `${baseRes.purityPercent}%` : '输入无效';
+      const baseDensity = b.density !== '' ? escapeMdCell(b.density) : '—';
+      const baseMmolStr = baseRes.hasValidScale ? formatMmol(baseRes.mmol) : '—';
+
+      let baseMassStr = '—';
+      if (baseRes.derivedMassGrams !== null) {
+        baseMassStr = formatMass(baseRes.derivedMassGrams);
+      } else if (b.mode === 'mass' && b.mass !== '') {
+        baseMassStr = `${escapeMdCell(b.mass)} ${b.massUnit}`;
+      }
+
+      let baseVolStr = '—';
+      if (baseRes.derivedVolMl !== null) {
+        baseVolStr = formatVolume(baseRes.derivedVolMl);
+      } else if (b.mode === 'volume' && b.volume !== '') {
+        baseVolStr = `${escapeMdCell(b.volume)} ${b.volumeUnit === 'uL' ? 'μL' : 'mL'}`;
+      }
+
+      let md = `### 有机合成投料表\n\n`;
+      md += `| 名称 | 形态 | 当量 (equiv) | 分子量 (g/mol) | 纯度/浓度 | 密度 (g/mL) | 摩尔数 (mmol) | 应称原样质量 | 所需体积 |\n`;
+      md += `| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n`;
+      md += `| ${baseName} | 基准底物 | 1.00 | ${baseMw} | ${basePurity} | ${baseDensity} | ${baseMmolStr} | ${baseMassStr} | ${baseVolStr} |\n`;
+
+      state.reagents.forEach((r) => {
+        const name = escapeMdCell(r.name || '未命名试剂');
+        const cfg = REAGENT_TYPES[r.type] || REAGENT_TYPES.solid;
+        const m = calcRowMetrics(r, baseRes.mmol, baseRes.hasValidScale);
+        const equivStr = r.equiv !== '' ? escapeMdCell(r.equiv) : '—';
+        const mwStr = r.mw !== '' ? escapeMdCell(r.mw) : '—';
+        let concStr = '—';
+        if (r.type === 'molar') {
+          concStr = r.conc !== '' ? `${escapeMdCell(r.conc)} M` : '—';
+        } else if (r.type === 'wt') {
+          concStr = r.conc !== '' ? `${escapeMdCell(r.conc)} wt%` : '—';
+        } else {
+          concStr = r.conc !== '' ? `${escapeMdCell(r.conc)}%` : '100%';
+        }
+        const densityStr = (r.type === 'liquid' || r.type === 'wt') && r.density !== '' ? escapeMdCell(r.density) : '—';
+        const massStr = m.grams !== null ? (m.massSub ? `${formatMass(m.grams)} (${m.massSub})` : formatMass(m.grams)) : '—';
+        const volStr = m.mL !== null ? formatVolume(m.mL) : '—';
+        md += `| ${name} | ${cfg.label} | ${equivStr} | ${mwStr} | ${concStr} | ${densityStr} | ${m.mmolText} | ${massStr} | ${volStr} |\n`;
+      });
+
+      return md;
+    }
+
+    async function copyToClipboard(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('已复制 Markdown 投料表，可直接粘贴到实验记录', 'success');
+          return;
+        } catch {
+          // 降级到 execCommand
+        }
+      }
+
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const success = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        if (success) {
+          showToast('已复制 Markdown 投料表，可直接粘贴到实验记录', 'success');
+        } else {
+          showToast('复制失败，请检查浏览器权限', 'error');
+        }
+      } catch {
+        showToast('复制失败，请检查浏览器权限', 'error');
+      }
+    }
+
+    function commit() {
+      refreshCalculations();
+      saveState();
+    }
+
+    // 基准底物事件
+    Object.keys(baseModeButtons).forEach((mode) => {
+      baseModeButtons[mode].addEventListener('click', () => {
+        if (state.base.mode === mode) return;
+        state.base.mode = mode;
+        updateBaseModeUI();
+        commit();
+      });
+    });
+
+    baseNameEl.addEventListener('input', (e) => {
+      state.base.name = e.target.value;
+      saveState();
+    });
+    baseMwEl.addEventListener('input', (e) => {
+      state.base.mw = e.target.value;
+      commit();
+    });
+    basePurityEl.addEventListener('input', (e) => {
+      state.base.purity = e.target.value;
+      commit();
+    });
+    baseMassEl.addEventListener('input', (e) => {
+      state.base.mass = e.target.value;
+      commit();
+    });
+    baseVolumeEl.addEventListener('input', (e) => {
+      state.base.volume = e.target.value;
+      commit();
+    });
+    baseDensityEl.addEventListener('input', (e) => {
+      state.base.density = e.target.value;
+      commit();
+    });
+    baseMmolInputEl.addEventListener('input', (e) => {
+      state.base.mmol = e.target.value;
+      commit();
+    });
+
+    unitGBtn.addEventListener('click', () => {
+      if (state.base.massUnit === 'g') return;
+      state.base.massUnit = 'g';
+      state.base.mass = scaleNumberString(state.base.mass, 0.001);
+      baseMassEl.value = state.base.mass;
+      updateBaseModeUI();
+      commit();
+    });
+
+    unitMgBtn.addEventListener('click', () => {
+      if (state.base.massUnit === 'mg') return;
+      state.base.massUnit = 'mg';
+      state.base.mass = scaleNumberString(state.base.mass, 1000);
+      baseMassEl.value = state.base.mass;
+      updateBaseModeUI();
+      commit();
+    });
+
+    unitMlBtn.addEventListener('click', () => {
+      if (state.base.volumeUnit === 'mL') return;
+      state.base.volumeUnit = 'mL';
+      state.base.volume = scaleNumberString(state.base.volume, 0.001);
+      baseVolumeEl.value = state.base.volume;
+      updateBaseModeUI();
+      commit();
+    });
+
+    unitUlBtn.addEventListener('click', () => {
+      if (state.base.volumeUnit === 'uL') return;
+      state.base.volumeUnit = 'uL';
+      state.base.volume = scaleNumberString(state.base.volume, 1000);
+      baseVolumeEl.value = state.base.volume;
+      updateBaseModeUI();
+      commit();
+    });
+
+    // 表格事件委托
+    tbody.addEventListener('input', (e) => {
+      const tr = e.target.closest('tr');
+      if (!tr) return;
+      const field = e.target.dataset.field;
+      if (!field || field === 'type') return;
+      const item = state.reagents.find((r) => r.id === tr.dataset.id);
+      if (item) {
+        item[field] = e.target.value;
+        commit();
+      }
+    });
+
+    tbody.addEventListener('change', (e) => {
+      if (e.target.dataset.field !== 'type') return;
+      const tr = e.target.closest('tr');
+      if (!tr) return;
+      const item = state.reagents.find((r) => r.id === tr.dataset.id);
+      if (item) {
+        const prevType = item.type;
+        const nextType = e.target.value;
+        item.type = nextType;
+
+        const prevIsPurity = (prevType === 'solid' || prevType === 'liquid');
+        const nextIsPurity = (nextType === 'solid' || nextType === 'liquid');
+        // 跨量纲切换（涉及 wt% 或 M）时重置浓度，防止数值沿用造成数量级偏差
+        if (!(prevIsPurity && nextIsPurity)) {
+          item.conc = nextIsPurity ? '100' : '';
+        }
+        // 不适用密度的形态同步清空密度
+        if (nextType === 'solid' || nextType === 'molar') {
+          item.density = '';
+        }
+
+        const concInput = tr.querySelector('input[data-field="conc"]');
+        const densityInput = tr.querySelector('input[data-field="density"]');
+        if (concInput) concInput.value = item.conc;
+        if (densityInput) densityInput.value = item.density;
+
+        applyRowTypeState(tr, item.type);
+        commit();
+      }
+    });
+
+    tbody.addEventListener('click', (e) => {
+      const delBtn = e.target.closest('button[data-action="delete"]');
+      if (!delBtn) return;
+      const tr = delBtn.closest('tr');
+      if (!tr) return;
+      state.reagents = state.reagents.filter((r) => r.id !== tr.dataset.id);
+      renderTable();
+      saveState();
+    });
+
+    addReagentBtn.addEventListener('click', () => {
+      const newId = nextId();
+      state.reagents.push({
+        id: newId,
+        name: '',
+        type: 'solid',
+        equiv: '1.0',
+        mw: '',
+        conc: '100',
+        density: ''
+      });
+      renderTable();
+      saveState();
+      const newInput = tbody.querySelector(`tr[data-id="${newId}"] input[data-field="name"]`);
+      if (newInput) newInput.focus();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      state = cloneDefaultState();
+      syncBaseInputs();
+      renderTable();
+      saveState();
+      showToast('已重置为默认示例', 'success');
+    });
+
+    copyMdBtn.addEventListener('click', () => {
+      const baseRes = calcBase();
+      if (baseRes.errors.length > 0) {
+        showToast('无法复制：请先修正基准底物错误（' + baseRes.errors[0] + '）', 'warn');
+        return;
+      }
+      if (!baseRes.hasValidScale || baseRes.missing.length > 0) {
+        showToast('无法复制：请补全基准底物（' + baseRes.missing.join('、') + '）', 'warn');
+        return;
+      }
+
+      for (let i = 0; i < state.reagents.length; i += 1) {
+        const r = state.reagents[i];
+        const m = calcRowMetrics(r, baseRes.mmol, baseRes.hasValidScale);
+        const label = r.name.trim() || `第 ${i + 1} 行试剂`;
+        if (m.errors.length > 0) {
+          showToast(`无法复制：${label} 输入有误（${m.errors[0]}）`, 'warn');
+          return;
+        }
+        if (m.missing.length > 0) {
+          showToast(`无法复制：${label} 缺少必填项（${m.missing.join('、')}）`, 'warn');
+          return;
+        }
+      }
+
+      copyToClipboard(generateMarkdownTable());
+    });
+
+    // PWA 状态与安装引导
+    let swReady = false;
+    let deferredInstallPrompt = null;
+    let waitingWorker = null;
+
+    function updatePwaStatus() {
+      pwaStatusPill.classList.remove('is-ready', 'is-offline', 'is-online-only');
+      if (!navigator.onLine) {
+        pwaStatusPill.classList.add('is-offline');
+        pwaStatusText.textContent = swReady ? '离线运行中（已缓存）' : '当前离线';
+      } else if (swReady) {
+        pwaStatusPill.classList.add('is-ready');
+        pwaStatusText.textContent = '离线就绪';
+      } else {
+        pwaStatusPill.classList.add('is-online-only');
+        pwaStatusText.textContent = window.isSecureContext ? '在线运行' : '需 HTTPS 启用离线';
+      }
+    }
+
+    window.addEventListener('online', updatePwaStatus);
+    window.addEventListener('offline', updatePwaStatus);
+
+    // iOS Safari 未安装时提示添加到主屏幕
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isIos && !isStandalone) {
+      iosInstallHint.classList.remove('hidden');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installBtn.classList.remove('hidden');
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try {
+        await deferredInstallPrompt.userChoice;
+      } catch {
+        // 忽略用户取消
+      }
+      deferredInstallPrompt = null;
+      installBtn.classList.add('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      installBtn.classList.add('hidden');
+      showToast('已安装到主屏幕/桌面', 'success');
+    });
+
+    updateReloadBtn.addEventListener('click', () => {
+      if (waitingWorker) {
+        waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      }
+    });
+
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
+          .then((reg) => {
+            if (reg.waiting) {
+              waitingWorker = reg.waiting;
+              updateBanner.classList.add('show');
+            }
+            reg.addEventListener('updatefound', () => {
+              const newWorker = reg.installing;
+              if (!newWorker) return;
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  waitingWorker = newWorker;
+                  updateBanner.classList.add('show');
+                }
+              });
+            });
+            return navigator.serviceWorker.ready;
+          })
+          .then(() => {
+            swReady = true;
+            updatePwaStatus();
+          })
+          .catch(() => {
+            swReady = false;
+            updatePwaStatus();
+          });
+      });
+    } else {
+      updatePwaStatus();
+    }
+
+    // 初始化
+    syncBaseInputs();
+    renderTable();
+  </script>
+</body>
+</html>
